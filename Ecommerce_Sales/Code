@@ -1,0 +1,94 @@
+SELECT
+  *
+FROM
+SALES_DATA
+LIMIT
+  10;
+
+--------------------------------------PART 1 – Data Exploration & Cleaning --------------------------------------------------
+
+-- 1 TOP PRODUCT BY SALE
+-- 1.1: Top Products by Total Sales
+-- Shows the products with the highest total sales.
+
+SELECT 
+PRODUCT_NAME,
+SUM(TOTAL_PRICE) AS TOTAL_SALES
+FROM 
+SALES_DATA
+GROUP BY
+PRODUCT_NAME
+ORDER BY 
+SUM(TOTAL_PRICE) DESC;
+
+-- 1.2. Regional Performance
+--  Product Performance by Region
+-- This query shows total sales of each product in every region.
+
+SELECT 
+REGION,
+PRODUCT_NAME,
+SUM(TOTAL_PRICE) AS TOTAL_SALES
+FROM SALES_DATA
+GROUP BY REGION,
+PRODUCT_NAME
+ORDER BY REGION,
+TOTAL_SALES DESC;
+
+
+-- 1.3 Monthly Sales Trend
+-- Calculates total sales for each month.
+
+
+SELECT 
+DATE_TRUNC('month', TO_DATE(ORDER_DATE, 'DD-MM-YYYY')) AS SALES_MONTH,
+SUM(TOTAL_PRICE) AS MONTHLY_SALE
+FROM SALES_DATA
+GROUP BY SALES_MONTH
+ORDER BY SALES_MONTH;
+
+--------------- ------------------------ PART 2 – Feature Engineering -------------------------------------------------------
+
+----- 2.1 Repeat Customer Indicator
+
+-- PART 2.1: Repeat Customer Indicator
+-- Flags customers who have placed more than one order.
+
+SELECT 
+CUSTOMER_ID,
+CASE 
+WHEN COUNT(ORDER_ID) > 1 THEN 1 
+ELSE 0 
+END AS REPEATED_CUSTOMER
+FROM SALES_DATA
+GROUP BY CUSTOMER_ID;
+
+
+------------------------------------- PART 3 – Predictive Modeling (Support Analysis) --------------------------------------
+
+-- 3.1 Cancellation Rate by Region
+-- This query calculates cancellation percentage for each region.
+
+SELECT 
+REGION,
+COUNT(CASE WHEN ORDER_STATUS = 'Cancelled' THEN 1 END) AS CANCELLATION,
+COUNT(*) AS TOTAL_ORDER,
+ROUND(COUNT(CASE WHEN ORDER_STATUS = 'Cancelled' THEN 1 END) * 100.0 / COUNT(*), 2) AS CANCELLATION_RATE
+FROM SALES_DATA
+GROUP BY REGION
+ORDER BY CANCELLATION_RATE DESC;
+
+-- 3.2 Top Cancelled Category per Region (by Cancellation Rate)
+-- This query identifies the category with the highest cancellation rate in each region.
+
+SELECT 
+REGION,
+CATEGORY,
+COUNT(CASE WHEN ORDER_STATUS = 'Cancelled' THEN 1 END) AS CANCELLATION,
+COUNT(*) AS TOTAL_ORDER,
+ROUND(COUNT(CASE WHEN ORDER_STATUS = 'Cancelled' THEN 1 END) * 100.0 / COUNT(*),2) AS CANCELLATION_RATE
+FROM SALES_DATA
+GROUP BY region, CATEGORY
+QUALIFY ROW_NUMBER() OVER (PARTITION BY REGION ORDER BY ROUND( COUNT(CASE WHEN ORDER_STATUS = 'Cancelled' THEN 1 END) * 100.0 / COUNT(*), 2) DESC) = 1
+ORDER BY CANCELLATION_RATE DESC;
+
